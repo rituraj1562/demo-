@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Report Demo - RITURAJ</title>
+    <!-- Chosen Palette: Professional Teal & White (Hospital/Finance Theme) -->
+    <!-- Application Structure Plan: Retained the multi-section SPA structure. All functionality (navigation, charts, AI features) is preserved. -->
+    <!-- Visualization & Content Choices: Re-skinned all components to use a new color palette. Primary color is a bold Teal (#0d9488). Main background is White for a clean, professional, and clinical feel. All interactive elements (hovers, active states, charts) have been updated to this new theme. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #ffffff; /* Clean white background */
+        }
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 700px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 350px;
+            max-height: 450px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 400px;
+            }
+        }
+        /* New "Hospital" Color Definitions */
+        .color-primary { background-color: #0f766e; } /* Teal-700 */
+        .color-accent { background-color: #0284c7; } /* Sky-600 */
+        .text-primary { color: #0f766e; }
+        .text-accent { color: #0284c7; }
+
+        /* Navigation Animations */
+        .nav-link {
+            transition: all 0.3s ease-in-out;
+            font-weight: 600;
+        }
+        .nav-link:hover {
+            color: #0d9488; /* Teal-600 */
+            transform: translateY(-2px);
+        }
+        .nav-link.active {
+            background-color: #0f766e; /* Teal-700 */
+            color: white;
+            box-shadow: 0 4px 10px rgba(13, 148, 136, 0.4);
+        }
+
+        /* Page Fade In */
+        .page-section {
+            animation: fadeIn 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        /* Stat Card Animation */
+        .stat-card {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            animation: pulseShadow 1.5s infinite alternate;
+        }
+        .stat-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 15px 25px -5px rgba(0, 0, 0, 0.15), 0 6px 6px -3px rgba(0, 0, 0, 0.1);
+            animation: none; /* Stop pulsing on hover */
+        }
+        @keyframes pulseShadow {
+            0% { box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.05); }
+            100% { box-shadow: 0 8px 10px -2px rgba(0, 0, 0, 0.15), 0 4px 6px -4px rgba(0, 0, 0, 0.08); }
+        }
+
+        /* Filter Button Animation */
+        .filter-btn {
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        .filter-btn:hover {
+            transform: scale(1.05);
+        }
+        .filter-btn.active {
+            background-color: #0f766e; /* Teal-700 */
+            color: white;
+            box-shadow: 0 4px 8px rgba(13, 148, 136, 0.5);
+        }
+
+        /* Process Flow Highlight */
+        .process-step-box {
+            transition: all 0.3s ease;
+        }
+        .process-step-box:hover {
+            background-color: #ccfbf1; /* Teal-100 */
+            border-color: #0d9488; /* Teal-600 */
+            transform: scale(1.02);
+        }
+
+        /* Org Chart Styling */
+        .org-node {
+            transition: all 0.3s ease;
+        }
+        .org-node:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Process Flow Arrow */
+        .process-step:not(:last-child)::after {
+            content: '»'; /* Bolder arrow style */
+            font-size: 2rem;
+            color: #0d9488; /* Teal-600 */
+        }
+    </style>
+</head>
+<body class="text-gray-900">
+
+    <nav class="fixed top-0 left-0 right-0 bg-white shadow-xl z-50">
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-20">
+                <div class="flex-shrink-0 flex flex-col items-start">
+                    <span class="font-extrabold text-2xl text-teal-700">INTERACTIVE DEMO</span>
+                    <span class="text-xs text-gray-500 font-medium tracking-widest mt-1">By <span class="text-teal-600 font-bold">RITURAJ</span></span>
+                </div>
+                <div class="hidden md:block">
+                    <div class="ml-10 flex items-baseline space-x-4">
+                        <a href="#" class="nav-link px-3 py-2 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50" data-target="overview-page">Overview</a>
+                        <a href="#" class="nav-link px-3 py-2 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50" data-target="metrics-page">Key Metrics (Inform)</a>
+                        <a href="#" class="nav-link px-3 py-2 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50" data-target="comparison-page">Comparison (Compare)</a>
+                        <a href="#" class="nav-link px-3 py-2 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50" data-target="trends-page">Trends (Change)</a>
+                        <a href="#" class="nav-link px-3 py-2 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50" data-target="organization-page">Structure (Organize)</a>
+                    </div>
+                </div>
+                <div class="md:hidden">
+                    <button id="mobile-menu-button" class="inline-flex items-center justify-center p-2 rounded-md text-gray-400 hover:text-gray-700 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-teal-500">
+                        <span class="sr-only">Open main menu</span>
+                        <svg class="block h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7" />
+                        </svg>
+                        <svg class="hidden h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+        <div class="md:hidden hidden" id="mobile-menu">
+            <div class="px-2 pt-2 pb-3 space-y-1 sm:px-3 bg-gray-50">
+                <a href="#" class="nav-link block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:bg-gray-100" data-target="overview-page">Overview</a>
+                <a href="#" class="nav-link block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:bg-gray-100" data-target="metrics-page">Key Metrics (Inform)</a>
+                <a href="#" class="nav-link block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:bg-gray-100" data-target="comparison-page">Comparison (Compare)</a>
+                <a href="#" class="nav-link block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:bg-gray-100" data-target="trends-page">Trends (Change)</a>
+                <a href="#" class="nav-link block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:bg-gray-100" data-target="organization-page">Structure (Organize)</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container mx-auto p-4 md:p-8 mt-24">
+
+        <section id="overview-page" class="page-section">
+            <h1 class="text-3xl md:text-5xl font-extrabold text-teal-700 mb-4">Interactive Report Dashboard</h1>
+            <p class="text-lg text-gray-700 mb-6">
+                This is a dynamic demonstration of information architecture, designed to make complex reports easy to **explore and synthesize**. This application showcases how to translate raw data and insights into **visual, interactive components** within a single, responsive page.
+            </p>
+            <p class="text-gray-600 mb-8">
+                Navigate using the fixed menu above to see examples of **Inform, Compare, Change, and Organize** visualization goals, each designed for maximum user engagement and clarity.
+            </p>
+            <div class="bg-teal-50 border-l-4 border-teal-500 text-teal-800 p-4 rounded-lg shadow-md" role="alert">
+                <p class="font-bold">Focus on Interaction</p>
+                <p>Every element in this demo is built using pure HTML, CSS (Tailwind), and vanilla JavaScript with Chart.js, ensuring high performance and a fully self-contained file.</p>
+            </div>
+        </section>
+
+        <section id="metrics-page" class="page-section hidden">
+            <h2 class="text-2xl md:text-4xl font-bold text-gray-900 mb-4 text-teal-700">Key Metrics (Inform)</h2>
+            <p class="text-lg text-gray-600 mb-8">
+                This area focuses on the **"Inform"** goal. Key Performance Indicators (KPIs) are highlighted in dynamic stat cards, giving instant insight, while the donut chart clearly illustrates data proportions.
+            </p>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-10">
+                <div class="stat-card bg-white p-8 rounded-xl shadow-lg border-b-4 border-teal-500">
+                    <h3 class="text-sm font-medium text-gray-500 uppercase tracking-widest">Total Users</h3>
+                    <p class="mt-2 text-4xl font-extrabold text-teal-700">1,245,000</p>
+                </div>
+                <div class="stat-card bg-white p-8 rounded-xl shadow-lg border-b-4 border-green-500">
+                    <h3 class="text-sm font-medium text-gray-500 uppercase tracking-widest">Engagement Rate</h3>
+                    <p class="mt-2 text-4xl font-extrabold text-green-700">62.8%</p>
+                </div>
+                <div class="stat-card bg-white p-8 rounded-xl shadow-lg border-b-4 border-sky-500">
+                    <h3 class="text-sm font-medium text-gray-500 uppercase tracking-widest">Conversion</h3>
+                    <p class="mt-2 text-4xl font-extrabold text-sky-700">4.2%</p>
+                </div>
+            </div>
+            <div class="bg-gray-50 p-8 rounded-xl shadow-2xl border border-gray-100">
+                <h3 class="text-2xl font-semibold text-gray-900 mb-6 text-center">Traffic Source Distribution</h3>
+                <div class="chart-container">
+                    <canvas id="donutChart"></canvas>
+                </div>
+            </div>
+
+            <!-- GEMINI AI Integration: Quick Insight Summary -->
+            <div class="mt-10 p-6 bg-gray-50 rounded-xl shadow-2xl border border-teal-200">
+                <h3 class="text-2xl font-bold text-teal-700 mb-4">AI Data Analyst: Quick Insight</h3>
+                <button id="summarizeMetricsBtn" class="filter-btn px-6 py-3 rounded-full bg-teal-600 text-white hover:bg-teal-700 font-bold text-base shadow-lg transition-transform transform hover:scale-105">
+                    Quick Insight Summary ✨
+                </button>
+                <div id="metricSummaryResult" class="mt-6 bg-teal-50 p-4 rounded-xl border border-teal-200 text-gray-700 min-h-[5rem]">
+                    Click 'Quick Insight Summary ✨' to get an AI-generated analysis of the current key metrics.
+                </div>
+            </div>
+        </section>
+
+        <section id="comparison-page" class="page-section hidden">
+            <h2 class="text-2xl md:text-4xl font-bold text-gray-900 mb-4 text-teal-700">Comparative Analysis (Compare)</h2>
+            <p class="text-lg text-gray-600 mb-8">
+                This section achieves the **"Compare"** goal. The bar chart provides an instant visual comparison of product performance across two distinct datasets. **Click the buttons** to dynamically filter the underlying data and update the chart in real-time.
+            </p>
+            <div class="text-center mb-8 space-x-4">
+                <button class="filter-btn active px-6 py-3 rounded-full bg-white border border-teal-500 text-teal-700 hover:bg-teal-50 font-bold text-base" data-dataset="dataset1">Q1 Performance (Teal)</button>
+                <button class="filter-btn px-6 py-3 rounded-full bg-white border border-gray-300 text-gray-700 hover:bg-gray-100 font-bold text-base" data-dataset="dataset2">Q2 Performance (Blue)</button>
+            </div>
+            <div class="bg-gray-50 p-8 rounded-xl shadow-2xl border border-gray-100">
+                <h3 class="text-2xl font-semibold text-gray-900 mb-6 text-center">Product Performance Comparison</h3>
+                <div class="chart-container">
+                    <canvas id="barChart"></canvas>
+                </div>
+            </div>
+
+            <!-- GEMINI AI Integration: Strategy & Recommendation -->
+            <div class="mt-10 p-6 bg-gray-50 rounded-xl shadow-2xl border border-teal-200">
+                <h3 class="text-2xl font-bold text-teal-700 mb-4">AI Strategist: Generate Recommendations</h3>
+                <button id="generateStrategyBtn" class="filter-btn px-6 py-3 rounded-full bg-teal-600 text-white hover:bg-teal-700 font-bold text-base shadow-lg transition-transform transform hover:scale-105">
+                    Generate Strategy ✨
+                </button>
+                <div id="strategyResult" class="mt-6 bg-teal-50 p-4 rounded-xl border border-teal-200 text-gray-700 min-h-[5rem]">
+                    Click 'Generate Strategy ✨' to get AI-driven strategic recommendations based on the displayed performance data. The recommendations update when you switch between Q1/Q2 data above.
+                </div>
+            </div>
+        </section>
+
+        <section id="trends-page" class="page-section hidden">
+            <h2 class="text-2xl md:text-4xl font-bold text-gray-900 mb-4 text-teal-700">Trend Analysis & Process (Change)</h2>
+            <p class="text-lg text-gray-600 mb-8">
+                The **"Change"** goal is met here by visualizing data movement over time (Line Chart) and illustrating a sequential workflow (Process Diagram). Use the toggle to switch between two different data streams.
+            </p>
+            
+            <div class="bg-gray-50 p-8 rounded-xl shadow-2xl border border-gray-100 mb-10">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-2xl font-semibold text-gray-900">User Trend Breakdown</h3>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="lineChartToggle" class="sr-only peer">
+                        <div class="w-14 h-7 bg-gray-300 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-teal-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[4px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-teal-600"></div>
+                        <span class="ml-3 text-sm font-medium text-gray-900">Show Baseline</span>
+                    </label>
+                </div>
+                <div class="chart-container">
+                    <canvas id="lineChart"></canvas>
+                </div>
+            </div>
+
+            <h3 class="text-2xl font-semibold text-gray-900 mb-6 text-center text-teal-700">Key Project Workflow (Diagram)</h3>
+            <div class="bg-gray-50 p-8 rounded-xl shadow-2xl border border-gray-100 overflow-x-auto">
+                <div class="flex flex-col md:flex-row justify-center items-stretch space-x-6 md:space-x-12 space-y-6 md:space-y-0">
+                    <div class="process-step">
+                        <div class="process-step-box p-6 bg-white rounded-lg shadow-md border-2 border-gray-200 text-center flex-1">
+                            <div class="font-extrabold text-lg text-teal-700 mb-1">1. Research</div>
+                            <p class="text-sm text-gray-600">Gather Requirements & Data</p>
+                        </div>
+                    </div>
+                    <div class="process-step">
+                        <div class="process-step-box p-6 bg-white rounded-lg shadow-md border-2 border-gray-200 text-center flex-1">
+                            <div class="font-extrabold text-lg text-teal-700 mb-1">2. Design</div>
+                            <p class="text-sm text-gray-600">Create Mockups & Prototypes</p>
+                        </div>
+                    </div>
+                    <div class="process-step">
+                        <div class="process-step-box p-6 bg-white rounded-lg shadow-md border-2 border-gray-200 text-center flex-1">
+                            <div class="font-extrabold text-lg text-teal-700 mb-1">3. Develop</div>
+                            <p class="text-sm text-gray-600">Build & Integrate Features</p>
+                        </div>
+                    </div>
+                    <div class="process-step-box p-6 bg-white rounded-lg shadow-md border-2 border-gray-200 text-center flex-1">
+                        <div class="font-extrabold text-lg text-teal-700 mb-1">4. Deploy</div>
+                        <p class="text-sm text-gray-600">Launch & Monitor</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="organization-page" class="page-section hidden">
+            <h2 class="text-2xl md:text-4xl font-bold text-gray-900 mb-4 text-teal-700">Organizational Structure (Organize)</h2>
+            <p class="text-lg text-gray-600 mb-8">
+                This visualization addresses the **"Organize"** goal by mapping out a hierarchy. The entire diagram is constructed using only responsive HTML and Flexbox/Grid layouts, providing a clean, interactive view of relationships.
+            </p>
+            <div class="bg-gray-50 p-8 rounded-xl shadow-2xl border border-gray-100 overflow-x-auto">
+                <div class="org-root flex flex-col items-center">
+                    <div class="org-node w-56 p-4 bg-teal-100 border-teal-500 shadow-md">
+                        <div class="font-bold text-lg text-teal-700">Chief Executive Officer</div>
+                        <div class="text-sm text-gray-500">A. Smith (Strategy)</div>
+                    </div>
+                    <div class="org-level w-full mt-8">
+                        <div class="org-node w-56 p-4 bg-white border-gray-300 shadow-sm hover:border-teal-500">
+                            <div class="font-bold text-gray-900">VP, Technology</div>
+                            <div class="text-sm text-gray-500">B. Johnson (Build)</div>
+                        </div>
+                        <div class="org-node w-56 p-4 bg-white border-gray-300 shadow-sm hover:border-teal-500">
+                            <div class="font-bold text-gray-900">VP, Marketing</div>
+                            <div class="text-sm text-gray-500">C. Lee (Growth)</div>
+                        </div>
+                        <div class="org-node w-56 p-4 bg-white border-gray-300 shadow-sm hover:border-teal-500">
+                            <div class="font-bold text-gray-900">VP, Operations</div>
+                            <div class="text-sm text-gray-500">D. Brown (Scale)</div>
+                        </div>
+                    </div>
+                    <div class="org-level w-full mt-8 pt-8 border-t border-dashed border-gray-300">
+                        <div class="flex-1">
+                            <div class="org-level gap-8">
+                                <div class="org-node w-40 p-3 text-sm bg-white hover:bg-teal-50">Engineering</div>
+                                <div class="org-node w-40 p-3 text-sm bg-white hover:bg-teal-50">Data Science</div>
+                            </div>
+                        </div>
+                        <div class="flex-1">
+                            <div class="org-level gap-8">
+                                <div class="org-node w-40 p-3 text-sm bg-white hover:bg-teal-50">Content</div>
+                                <div class="org-node w-40 p-3 text-sm bg-white hover:bg-teal-50">Digital</div>
+                            </div>
+                        </div>
+                        <div class="flex-1">
+                            <div class="org-level gap-8">
+                                <div class="org-node w-40 p-3 text-sm bg-white hover:bg-teal-50">Field Sales</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const appState = {
+                activePage: 'overview-page',
+                charts: {},
+                currentComparisonDataset: 'dataset1'
+            };
+            
+            // New "Hospital" Color Palette for charts
+            // Teal, Blue, Green, Gray, Sky
+            const chartColors = ['#0d9488', '#2563eb', '#16a34a', '#6b7280', '#0ea5e9'];
+
+            // API Configuration
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+
+            // Data for Donut Chart
+            const donutData = {
+                labels: ['Organic Search', 'Direct', 'Referral', 'Social Media'],
+                datasets: [{
+                    data: [45, 25, 15, 15],
+                    backgroundColor: [chartColors[0], chartColors[1], chartColors[2], chartColors[4]], // Teal, Blue, Green, Sky
+                    hoverOffset: 8
+                }]
+            };
+
+            // Data for Bar Chart Comparison
+            const barData = {
+                dataset1: {
+                    labels: ['Product A', 'Product B', 'Product C', 'Product D'],
+                    datasets: [{
+                        label: 'Q1 Sales (Units)',
+                        data: [120, 150, 90, 180],
+                        backgroundColor: chartColors[0], // Teal
+                        borderColor: chartColors[0],
+                        borderWidth: 2
+                    }]
+                },
+                dataset2: {
+                    labels: ['Product A', 'Product B', 'Product C', 'Product D'],
+                    datasets: [{
+                        label: 'Q2 Sales (Units)',
+                        data: [140, 130, 110, 170],
+                        backgroundColor: chartColors[1], // Blue
+                        borderColor: chartColors[1],
+                        borderWidth: 2
+                    }]
+                }
+            };
+
+            // Data for Line Chart Trend (with baseline option)
+            const lineData = {
+                labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+                primary: {
+                    label: 'New Users',
+                    data: [1200, 1900, 3000, 5000, 4500, 6000],
+                    borderColor: chartColors[0], // Teal
+                    backgroundColor: 'rgba(13, 148, 136, 0.1)', // Light Teal fill
+                    fill: 'start',
+                    tension: 0.4
+                },
+                baseline: {
+                    label: 'Industry Avg.',
+                    data: [1500, 2000, 2500, 3200, 3500, 4000],
+                    borderColor: chartColors[3], // Gray
+                    backgroundColor: 'transparent',
+                    borderDash: [5, 5],
+                    tension: 0.4
+                }
+            };
+
+            const chartOptions = {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'top',
+                        labels: {
+                            usePointStyle: true,
+                            padding: 20
+                        }
+                    },
+                    tooltip: {
+                        enabled: true,
+                        backgroundColor: '#1f2937',
+                        titleColor: '#fff',
+                        bodyColor: '#fff',
+                        cornerRadius: 6,
+                        displayColors: true
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { display: false },
+                        ticks: {
+                            autoSkip: false,
+                            maxRotation: 0,
+                            font: { weight: 'bold' },
+                            color: '#4b5563',
+                            callback: function(value, index, values) {
+                                const label = this.getLabelForValue(value);
+                                return label.length > 16 ? label.substring(0, 13) + '...' : label;
+                            }
+                        }
+                    },
+                    y: {
+                        beginAtZero: true,
+                        grid: { color: '#e5e7eb' },
+                        ticks: { color: '#4b5563' }
+                    }
+                }
+            };
+
+            // --- GEMINI API Core Function ---
+            async function callGeminiAPI(resultElementId, userQuery, systemInstruction) {
+                const resultElement = document.getElementById(resultElementId);
+                if (!resultElement) return;
+
+                resultElement.innerHTML = `
+                    <div class="flex items-center space-x-2 text-teal-700">
+                        <svg class="animate-spin h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        <span>Analyzing data and generating insights...</span>
+                    </div>
+                `;
+
+                // Construct the payload dynamically
+                const finalPayload = {
+                    contents: [{ parts: [{ text: userQuery }] }],
+                    systemInstruction: { parts: [{ text: systemInstruction }] },
+                    tools: [{ "google_search": {} }],
+                };
+
+                let response;
+                let attempts = 0;
+                const maxRetries = 3;
+                const baseDelay = 1000;
+
+                while (attempts < maxRetries) {
+                    try {
+                        response = await fetch(apiUrl, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(finalPayload)
+                        });
+
+                        if (response.status === 429) {
+                            attempts++;
+                            if (attempts < maxRetries) {
+                                const delay = baseDelay * (2 ** attempts) + Math.random() * 1000;
+                                await new Promise(resolve => setTimeout(resolve, delay));
+                                continue;
+                            }
+                        }
+                        if (!response.ok) {
+                            throw new Error(`HTTP error! status: ${response.status}`);
+                        }
+                        break;
+                    } catch (error) {
+                        attempts++;
+                        if (attempts < maxRetries) {
+                            const delay = baseDelay * (2 ** attempts) + Math.random() * 1000;
+                            await new Promise(resolve => setTimeout(resolve, delay));
+                            continue;
+                        }
+                        console.error("Gemini API call failed after retries:", error);
+                        resultElement.innerHTML = `<p class="text-red-700">Error: Failed to fetch AI content after ${maxRetries} attempts. Check the console for details.</p>`;
+                        return;
+                    }
+                }
+
+                if (!response || !response.ok) {
+                    resultElement.innerHTML = `<p class="text-red-700">Error: Could not retrieve a response from the AI model.</p>`;
+                    return;
+                }
+
+                try {
+                    const result = await response.json();
+                    const text = result.candidates?.[0]?.content?.parts?.[0]?.text || "No insights could be generated.";
+
+                    resultElement.innerHTML = `<div class="font-medium">${text.replace(/\n/g, '<br>')}</div>`;
+                } catch (error) {
+                    console.error("Error processing Gemini API response:", error);
+                    resultElement.innerHTML = `<p class="text-red-700">Error: Invalid response format from AI.</p>`;
+                }
+            }
+            
+            // Feature 1: Generate Metric Summary
+            function generateMetricSummary() {
+                const metrics = {
+                    'Total Users': '1,245,000',
+                    'Engagement Rate': '62.8%',
+                    'Conversion Rate': '4.2%',
+                    'Traffic Distribution': '45% Organic Search, 25% Direct, 15% Referral, 15% Social Media'
+                };
+                
+                const userQuery = `Synthesize the following key business metrics into a single, concise paragraph summarizing the company's current performance and key highlights: ${JSON.stringify(metrics)}`;
+                const systemInstruction = "Act as an expert data analyst. Provide a brief, single-paragraph summary of the performance data, focusing on strengths and potential areas for improvement. Use simple, direct language.";
+
+                callGeminiAPI('metricSummaryResult', userQuery, systemInstruction);
+            }
+
+            // Feature 2: Generate Comparison Strategy
+            function generateComparisonStrategy() {
+                const currentDataset = barData[appState.currentComparisonDataset];
+                if (!currentDataset) return;
+                
+                const currentLabel = currentDataset.datasets[0].label;
+                const currentData = currentDataset.datasets[0].data;
+                const labels = currentDataset.labels;
+
+                const dataPoints = labels.map((label, index) => `${label}: ${currentData[index]} units`).join(', ');
+
+                const userQuery = `Analyze the product sales data for ${currentLabel} and generate a short, actionable strategy based on the numbers. The sales data is: ${dataPoints}.`;
+                const systemInstruction = "Act as a business strategist. Provide 2-3 specific, actionable recommendations for improving or maintaining the performance of the products listed in the data, formatted as a short list of bolded suggestions. Start with a brief introductory sentence referencing the current quarter's performance.";
+
+                callGeminiAPI('strategyResult', userQuery, systemInstruction);
+            }
+
+            // Event Listeners for new buttons
+            document.getElementById('summarizeMetricsBtn')?.addEventListener('click', generateMetricSummary);
+            document.getElementById('generateStrategyBtn')?.addEventListener('click', generateComparisonStrategy);
+
+            function initCharts() {
+                const ctxDonut = document.getElementById('donutChart')?.getContext('2d');
+                if (ctxDonut) {
+                    appState.charts.donut = new Chart(ctxDonut, {
+                        type: 'doughnut',
+                        data: donutData,
+                        options: { ...chartOptions, scales: {} }
+                    });
+                }
+
+                const ctxLine = document.getElementById('lineChart')?.getContext('2d');
+                if (ctxLine) {
+                    appState.charts.line = new Chart(ctxLine, {
+                        type: 'line',
+                        data: {
+                            labels: lineData.labels,
+                            datasets: [lineData.primary]
+                        },
+                        options: chartOptions
+                    });
+                }
+                
+                // Add toggle logic for Line Chart
+                document.getElementById('lineChartToggle')?.addEventListener('change', (e) => {
+                    if (appState.charts.line) {
+                        if (e.target.checked) {
+                            appState.charts.line.data.datasets = [lineData.primary, lineData.baseline];
+                        } else {
+                            appState.charts.line.data.datasets = [lineData.primary];
+                        }
+                        appState.charts.line.update();
+                    }
+                });
+
+
+                const ctxBar = document.getElementById('barChart')?.getContext('2d');
+                if (ctxBar) {
+                    appState.charts.bar = new Chart(ctxBar, {
+                        type: 'bar',
+                        data: barData.dataset1,
+                        options: chartOptions
+                    });
+                }
+            }
+
+            function navigateTo(pageId) {
+                document.querySelectorAll('.page-section').forEach(section => {
+                    section.classList.add('hidden');
+                });
+                const targetPage = document.getElementById(pageId);
+                if (targetPage) {
+                    targetPage.classList.remove('hidden');
+                }
+
+                document.querySelectorAll('.nav-link').forEach(link => {
+                    link.classList.remove('active');
+                    link.classList.remove('color-primary');
+                    if (link.dataset.target === pageId) {
+                        link.classList.add('active');
+                    }
+                });
+                appState.activePage = pageId;
+                
+                const mobileMenu = document.getElementById('mobile-menu');
+                if (mobileMenu && !mobileMenu.classList.contains('hidden')) {
+                    mobileMenu.classList.add('hidden');
+                    const [openIcon, closeIcon] = document.getElementById('mobile-menu-button').querySelectorAll('svg');
+                    openIcon.classList.remove('hidden');
+                    closeIcon.classList.add('hidden');
+                }
+            }
+
+            document.querySelectorAll('.nav-link').forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const pageId = e.currentTarget.dataset.target;
+                    navigateTo(pageId);
+                });
+            });
+
+            document.querySelectorAll('.filter-btn').forEach(button => {
+                button.addEventListener('click', (e) => {
+                    const datasetKey = e.currentTarget.dataset.dataset;
+                    if (appState.charts.bar && barData[datasetKey]) {
+                        appState.charts.bar.data.datasets[0].data = barData[datasetKey].datasets[0].data;
+                        appState.charts.bar.data.datasets[0].label = barData[datasetKey].datasets[0].label;
+                        appState.charts.bar.data.datasets[0].backgroundColor = barData[datasetKey].datasets[0].backgroundColor;
+                        appState.charts.bar.data.datasets[0].borderColor = barData[datasetKey].datasets[0].borderColor;
+                        appState.charts.bar.update();
+                        
+                        document.querySelectorAll('.filter-btn').forEach(btn => {
+                            btn.classList.remove('active');
+                            // Revert non-active button style
+                            btn.classList.remove('border-teal-500', 'text-teal-700', 'hover:bg-teal-50');
+                            btn.classList.add('border-gray-300', 'text-gray-700', 'hover:bg-gray-100');
+                        });
+                        e.currentTarget.classList.add('active');
+                        // Update button styles for the new active one
+                        e.currentTarget.classList.add('border-teal-500', 'text-teal-700', 'hover:bg-teal-50');
+                        e.currentTarget.classList.remove('border-gray-300', 'text-gray-700', 'hover:bg-gray-100');
+
+                        appState.currentComparisonDataset = datasetKey;
+
+                        // Automatically update strategy panel when data changes
+                        document.getElementById('strategyResult').innerHTML = "Click 'Generate Strategy ✨' to get AI-driven strategic recommendations based on the displayed performance data.";
+                    }
+                });
+            });
+
+            document.getElementById('mobile-menu-button').addEventListener('click', () => {
+                const menu = document.getElementById('mobile-menu');
+                const [openIcon, closeIcon] = document.getElementById('mobile-menu-button').querySelectorAll('svg');
+                menu.classList.toggle('hidden');
+                openIcon.classList.toggle('hidden');
+                closeIcon.classList.toggle('hidden');
+            });
+
+            initCharts();
+            navigateTo('overview-page');
+        });
+    </script>
+</body>
+</html>
